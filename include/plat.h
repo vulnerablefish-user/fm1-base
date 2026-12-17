@@ -243,6 +243,8 @@ int plat_store_head(uint32_t obj, void *dst, uint32_t n);     /* its first n byt
                                                                * shorter */
 int plat_store_size(uint32_t obj);                           /* its length in bytes, < 0 = none / bad (an app that
                                                                * wants it whole or not at all checks it first) */
+enum { PLAT_STORE_EMPTY = 0, PLAT_STORE_PRESENT = 1, PLAT_STORE_UNKNOWN = 2 };
+int plat_store_status(uint32_t obj);                         /* EMPTY / PRESENT / UNKNOWN; UNKNOWN is fail-closed */
 int plat_store_save(uint32_t obj, const void *src, uint32_t len);   /* 0 = ok; -8: the pool is full (nothing written) */
 /* an app with a pool (app.h APP_STORE_POOL: storage.c): the sectors free for its pooled objects' next copies (a save
  * of n objects that finds n keeps every previous copy); -1 no pool */

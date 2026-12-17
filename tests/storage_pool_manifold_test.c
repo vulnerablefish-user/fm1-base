@@ -15,8 +15,17 @@
 
 static uint8_t nor[0x100000];
 static int fail_after = -1;            /* power-cut injection: every program and erase after N fails */
+static int read_fail_sector = -1;       /* flash-read failure injection: one pool sector */
 static uint32_t ops;
-static int st_read(uint32_t off, void *dst, uint32_t n) { memcpy(dst, nor + off, n); return 0; }
+static int st_read(uint32_t off, void *dst, uint32_t n)
+{
+    if (read_fail_sector >= 0 &&
+        off < 0x97000u + ((uint32_t)read_fail_sector + 1u) * 4096u &&
+        off + n > 0x97000u + (uint32_t)read_fail_sector * 4096u)
+        return -1;
+    memcpy(dst, nor + off, n);
+    return 0;
+}
 static int cut(void)
 {
     ops++;
@@ -185,6 +194,38 @@ int main(void)
     check("the foreign records gone (sectors 40, 50)", nor[0x97000u + 40u * ST_SECTOR] == 0xFFu &&
           nor[0x97000u + 50u * ST_SECTOR] == 0xFFu);
     check("boot again: nothing to do, everything still loads", st_pool_boot() == 0 && all_load());
+
+    /* Status must distinguish a real empty slot from valid patch/project data,
+     * a damaged matching record, and a flash read failure. */
+    check("status: an unused slot is confirmed empty", st_status(slot_obj(15u)) == PLAT_STORE_EMPTY);
+    check("status: a patch slot is present", st_status(slot_obj(0u)) == PLAT_STORE_PRESENT);
+    check("status: an MSP1 project slot is present", st_status(slot_obj(3u)) == PLAT_STORE_PRESENT);
+    {
+        int test_sector = -1;
+        uint32_t j;
+        for (j = 0; j < APP_STORE_POOL_N; j++) {
+            uint32_t k;
+            uint32_t off = 0x97000u + j * ST_SECTOR;
+            for (k = 0; k < ST_SECTOR && nor[off + k] == 0xFFu; k++)
+                ;
+            if (k == ST_SECTOR) {
+                test_sector = (int)j;
+                break;
+            }
+        }
+        check("status test: found an erased pool sector", test_sector >= 0);
+        if (test_sector >= 0) {
+            uint32_t test_off = 0x97000u + (uint32_t)test_sector * ST_SECTOR;
+            put(test_off, slot_obj(15u), (uint32_t)test_sector, 90u, junk, sizeof junk);
+            nor[test_off + ST_PAYLOAD_OFF] ^= 0x01u; /* storage payload CRC now fails */
+            check("status: an unrecoverable matching record is unknown",
+                  st_status(slot_obj(15u)) == PLAT_STORE_UNKNOWN);
+            memset(nor + test_off, 0xFF, ST_SECTOR);
+        }
+    }
+    read_fail_sector = 0;
+    check("status: a flash read failure never reports empty", st_status(slot_obj(15u)) == PLAT_STORE_UNKNOWN);
+    read_fail_sector = -1;
 
     for (i = 0; i < 3u; i++)                          /* every slot, three times: each loads its last */
         for (s = 0; s < N_PATCH; s++) {

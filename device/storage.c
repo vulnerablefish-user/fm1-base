@@ -169,6 +169,34 @@ static int st_size(uint32_t obj)
     return (int)h.len;
 }
 
+/* A safe occupancy query for the app's slot manager. A readable, recoverable
+ * copy is PRESENT. A matching but unrecoverable record, or any flash read
+ * failure during the pool scan, is UNKNOWN. EMPTY means the whole pool scan
+ * succeeded and no header identifies this object. */
+static int st_status(uint32_t obj)
+{
+    if (obj >= OBJ_NOBJ)
+        return PLAT_STORE_UNKNOWN;
+#ifdef APP_STORE_POOL
+    st_hdr_t h;
+    int matching = 0;
+    if (!st_pooled(obj))
+        return st_current(obj, &h) >= 0 && h.len ? PLAT_STORE_PRESENT : PLAT_STORE_UNKNOWN;
+    for (uint32_t i = 0; i < st_pool_scan; i++) {
+        if (st_read(APP_STORE_POOL_BASE + i * ST_SECTOR, &h, sizeof h))
+            return PLAT_STORE_UNKNOWN;
+        if (h.magic == ST_MAGIC && h.type == obj)
+            matching = 1;
+    }
+    if (st_pool_find(obj, &h, 0) >= 0 && h.len)
+        return PLAT_STORE_PRESENT;
+    return matching ? PLAT_STORE_UNKNOWN : PLAT_STORE_EMPTY;
+#else
+    st_hdr_t h;
+    return st_current(obj, &h) >= 0 && h.len ? PLAT_STORE_PRESENT : PLAT_STORE_UNKNOWN;
+#endif
+}
+
 /* the object's first n bytes (a header, without a buffer for the whole): n, or -1 (none, or shorter than n) */
 static int st_load_head(uint32_t obj, void *dst, uint32_t n)
 {
