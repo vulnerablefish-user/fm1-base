@@ -75,12 +75,13 @@ static void cv_begin(uint32_t w, uint32_t h, uint16_t bg)
         cv_px[i] = swap16(bg);
 }
 
-/* X0X: draw the next things as if the canvas were rows y0 .. y0+h-1 alone (one band of a
- * canvas that holds several, sent in one transfer so the bands change on screen together) */
+/* Draw with full-screen y coordinates into a local h-row canvas band.
+ * cv_begin() clears the local canvas; cv_blit() sends it at screen y0. */
 static void cv_band(int32_t y0, int32_t h)
 {
-    cv_oy = cv_y0 = y0;
-    cv_y1 = y0 + h;
+    cv_oy = -y0;
+    cv_y0 = 0;
+    cv_y1 = h;
 }
 
 static void cv_blit(uint32_t x, uint32_t y) { lcd_blit(x, y, cv_w, cv_h, cv_px); }
