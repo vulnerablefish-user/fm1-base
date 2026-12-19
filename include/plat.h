@@ -308,6 +308,8 @@ int plat_cpu2_run(void (*fn)(uint32_t), uint32_t arg);   /* render: 1 = it has f
 int plat_cpu2_wait(void);              /* render: 0 = done; -1 = it was given up and the job dropped: do it yourself
                                         * (cpu2_fallback only) */
 void plat_cpu2_sync(void);             /* a barrier between the cores' reads and writes (a job's own sharing) */
+uint32_t plat_irq_save(void);           /* briefly mask local interrupts; main-loop critical sections only */
+void plat_irq_restore(uint32_t state);  /* restore interrupts after plat_irq_save */
 int plat_cpu2_busy(void);              /* 1 = the job handed over is not done yet (no waiting) */
 int plat_cpu2_gave_up(void);           /* why it is off: 0 no, 1 it misread a job, 2 one was late, 3 barred, 4 it
                                         * faulted, 5 it did not answer at its start */

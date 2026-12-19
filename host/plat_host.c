@@ -648,6 +648,8 @@ int plat_cpu2_run(void (*fn)(uint32_t), uint32_t arg)
 }
 int plat_cpu2_wait(void) { return 0; }
 void plat_cpu2_sync(void) {}
+uint32_t plat_irq_save(void) { return 0; }
+void plat_irq_restore(uint32_t state) { (void)state; }
 int plat_cpu2_busy(void) { return 0; }
 int plat_cpu2_gave_up(void) { return 0; }
 uint32_t plat_cpu2_bad(void) { return 0; }

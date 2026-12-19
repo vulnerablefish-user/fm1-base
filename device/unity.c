@@ -57,6 +57,10 @@
 #define FL_UID 1                          /* the flash's unique ID: the WiFi MAC, the Bluetooth name (plat_chip_uid) */
 #endif
 #include "fm1_flash.h"
+
+/* Short main-loop critical sections; do not nest or call from an ISR. */
+uint32_t plat_irq_save(void) { return irq_save(); }
+void plat_irq_restore(uint32_t state) { irq_restore(state); }
 #include "fm1_xip.h"
 #include "fm1_perf.h"
 #include "fm1_clock.h"
